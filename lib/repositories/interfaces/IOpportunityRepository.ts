@@ -1,7 +1,8 @@
 import type { Database } from '@/lib/types/database'
 import type { CreateOpportunityInput, UpdateOpportunityInput, OpportunityStage, BusinessUnit } from '@/lib/validations/opportunity'
 
-export type OpportunityRow = Database['public']['Tables']['opportunities']['Row']
+// nombre_busqueda es un campo calculado (solo filtros de búsqueda): select('*') no lo devuelve.
+export type OpportunityRow = Omit<Database['public']['Tables']['opportunities']['Row'], 'nombre_busqueda'>
 
 export type OpportunityWithRelations = OpportunityRow & {
   company: { nombre: string } | null

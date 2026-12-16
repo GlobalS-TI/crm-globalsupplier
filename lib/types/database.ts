@@ -116,6 +116,7 @@ export type Database = {
           sitio_web: string | null
           telefono: string | null
           updated_at: string
+          nombre_busqueda: string | null
         }
         Insert: {
           ciudad?: string | null
@@ -179,6 +180,8 @@ export type Database = {
           puesto: string | null
           telefono: string | null
           updated_at: string
+          apellido_busqueda: string | null
+          nombre_busqueda: string | null
         }
         Insert: {
           apellido?: string | null
@@ -887,6 +890,7 @@ export type Database = {
           tipo_cambio_estimado: number | null
           tipo_cambio_final: number | null
           updated_at: string
+          nombre_busqueda: string | null
         }
         Insert: {
           business_unit: Database["public"]["Enums"]["business_unit"]
@@ -1797,9 +1801,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apellido_busqueda: {
+        Args: { "": Database["public"]["Tables"]["contacts"]["Row"] }
+        Returns: {
+          error: true
+        } & "the function public.apellido_busqueda with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
+      }
       can_manage_leads: { Args: never; Returns: boolean }
       can_manage_projects: { Args: never; Returns: boolean }
       can_view_it_ticket: { Args: { p_ticket_id: string }; Returns: boolean }
+      immutable_unaccent: { Args: { "": string }; Returns: string }
       integration_analytics_match: {
         Args: {
           o: Database["public"]["Tables"]["opportunities"]["Row"]
@@ -2104,6 +2115,25 @@ export type Database = {
       is_project_admin: { Args: never; Returns: boolean }
       is_project_team: { Args: never; Returns: boolean }
       mark_stale_opportunities: { Args: never; Returns: number }
+      nombre_busqueda:
+        | {
+            Args: { "": Database["public"]["Tables"]["companies"]["Row"] }
+            Returns: {
+              error: true
+            } & "the function public.nombre_busqueda with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
+          }
+        | {
+            Args: { "": Database["public"]["Tables"]["contacts"]["Row"] }
+            Returns: {
+              error: true
+            } & "the function public.nombre_busqueda with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
+          }
+        | {
+            Args: { "": Database["public"]["Tables"]["opportunities"]["Row"] }
+            Returns: {
+              error: true
+            } & "the function public.nombre_busqueda with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
+          }
       owns_opportunity: { Args: { opp_id: string }; Returns: boolean }
       recompute_opportunity_stale: {
         Args: { opp_id: string }
