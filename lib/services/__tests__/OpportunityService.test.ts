@@ -66,6 +66,39 @@ function makeMockRepo(overrides: Partial<IOpportunityRepository> = {}): IOpportu
 }
 
 // ---------------------------------------------------------------------------
+// listPipeline()
+// ---------------------------------------------------------------------------
+
+describe('OpportunityService.listPipeline()', () => {
+  it('passes the normalized search term to the repository along with the other filters', async () => {
+    const repo    = makeMockRepo()
+    const service = new OpportunityService(repo)
+
+    await service.listPipeline({ stage: 'contactado', search: '  Acme   SA ' })
+
+    expect(repo.findAll).toHaveBeenCalledWith({ stage: 'contactado', search: 'Acme SA' })
+  })
+
+  it('drops a blank search term', async () => {
+    const repo    = makeMockRepo()
+    const service = new OpportunityService(repo)
+
+    await service.listPipeline({ businessUnit: 'cotizia', search: '   ' })
+
+    expect(repo.findAll).toHaveBeenCalledWith({ businessUnit: 'cotizia' })
+  })
+
+  it('works without filters', async () => {
+    const repo    = makeMockRepo()
+    const service = new OpportunityService(repo)
+
+    await service.listPipeline()
+
+    expect(repo.findAll).toHaveBeenCalledWith({})
+  })
+})
+
+// ---------------------------------------------------------------------------
 // create()
 // ---------------------------------------------------------------------------
 

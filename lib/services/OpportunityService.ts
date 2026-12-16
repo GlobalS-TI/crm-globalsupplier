@@ -1,6 +1,6 @@
 import type { IOpportunityRepository, OpportunityWithRelations, DashboardStats, OpportunityFilters, ExecutiveDashboard } from '@/lib/repositories/interfaces/IOpportunityRepository'
 import type { StageTransitionInput } from '@/lib/validations/opportunity'
-import { createOpportunitySchema, updateOpportunitySchema, stageTransitionSchema } from '@/lib/validations/opportunity'
+import { createOpportunitySchema, updateOpportunitySchema, stageTransitionSchema, opportunitySearchSchema } from '@/lib/validations/opportunity'
 
 const CLOSED_STAGES = ['ganado', 'perdido', 'sin_respuesta'] as const
 
@@ -13,8 +13,10 @@ export class OpportunityService {
     return opp
   }
 
-  async listPipeline(filters?: OpportunityFilters): Promise<OpportunityWithRelations[]> {
-    return this.repo.findAll(filters)
+  async listPipeline(filters: OpportunityFilters = {}): Promise<OpportunityWithRelations[]> {
+    const { search, ...rest } = filters
+    const term = opportunitySearchSchema.parse(search)
+    return this.repo.findAll(term ? { ...rest, search: term } : rest)
   }
 
   async listStale(): Promise<OpportunityWithRelations[]> {
