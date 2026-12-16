@@ -81,6 +81,7 @@ export type OpportunityFilters = {
   includeOpen?:         boolean             // con closedFrom/closedBefore: las abiertas entran igual
   nextActivityMissing?: boolean             // next_activity_at IS NULL
   nextActivityBefore?:  string              // next_activity_at < ISO
+  search?:              string              // nombre de la oportunidad, empresa o contacto (ilike)
 }
 
 export interface IOpportunityRepository {
