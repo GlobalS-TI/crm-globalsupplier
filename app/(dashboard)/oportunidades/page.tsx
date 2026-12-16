@@ -7,6 +7,7 @@ import { OpportunityService } from '@/lib/services/OpportunityService'
 import { OpportunityKanbanBoard } from '@/components/crm/OpportunityKanbanBoard'
 import { OpportunityTable } from '@/components/crm/OpportunityTable'
 import { OpportunityFilters } from '@/components/crm/OpportunityFilters'
+import { SearchInput } from '@/components/crm/SearchInput'
 import { ViewToggle } from '@/components/crm/ViewToggle'
 import { Button } from '@/components/ui/button'
 import type { OpportunityFilters as Filters } from '@/lib/repositories/interfaces/IOpportunityRepository'
@@ -30,8 +31,9 @@ export default async function OportunidadesPage({ searchParams }: PageProps) {
     ...(sp.unit   && { businessUnit: sp.unit  as BusinessUnit }),
     ...(sp.stage  && { stage:        sp.stage as OpportunityStage }),
     ...(sp.stale === 'true' && { stale: true }),
+    ...(sp.q     && { search:       sp.q }),
   }
-  const boardKey = `${sp.owner ?? ''}-${sp.unit ?? ''}-${sp.stage ?? ''}-${sp.stale ?? ''}`
+  const boardKey = `${sp.owner ?? ''}-${sp.unit ?? ''}-${sp.stage ?? ''}-${sp.stale ?? ''}-${sp.q ?? ''}`
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -59,6 +61,7 @@ export default async function OportunidadesPage({ searchParams }: PageProps) {
         <h1 className="text-2xl font-bold shrink-0">Oportunidades</h1>
         <div className="flex items-center gap-3 flex-wrap flex-1 justify-end">
           <Suspense>
+            <SearchInput placeholder="Nombre, empresa o contacto…" />
             <OpportunityFilters profiles={profiles} canFilterByOwner={canFilterByOwner} />
             <ViewToggle />
           </Suspense>
