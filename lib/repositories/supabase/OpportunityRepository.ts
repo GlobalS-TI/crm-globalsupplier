@@ -28,8 +28,17 @@ const WITH_RELATIONS = '*, company:companies(nombre), contact:contacts(nombre, a
 // Búsqueda: se embebe empresa y contacto una segunda vez, filtrados por el término. PostgREST deja
 // el embebido en null si no coincide, así que `or(..., company_match.not.is.null)` filtra al padre
 // sin tocar `company`/`contact`, que siguen viniendo completos.
+// Se filtra por los campos calculados *_busqueda (sin acentos, en minúsculas; migración
+// 20261216120000), así que el término se normaliza igual en `toSearchTerm`.
 const SEARCH_MATCHES = 'company_match:companies(id), contact_match:contacts(id)'
 type SearchMatches = { company_match?: { id: string } | null; contact_match?: { id: string } | null }
+
+// .or() parses commas/parens as filter delimiters — strip them from user input.
+const toSearchTerm = (search: string) =>
+  search
+    .normalize('NFD').replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/[,()]/g, ' ').replace(/\s+/g, ' ').trim()
 
 // Etapas cerradas — excluidas del pipeline abierto (forecast, totales, conteos).
 const CLOSED_STAGES: OpportunityStage[] = ['ganado', 'perdido', 'sin_respuesta']
@@ -49,8 +58,7 @@ export class OpportunityRepository implements IOpportunityRepository {
 
   async findAll(filters: OpportunityFilters = {}): Promise<OpportunityWithRelations[]> {
     const supabase = await createClient()
-    // .or() parses commas/parens as filter delimiters — strip them from user input.
-    const term = filters.search?.replace(/[,()]/g, ' ').replace(/\s+/g, ' ').trim()
+    const term = filters.search && toSearchTerm(filters.search)
     // string: el parser de select no tipa la unión; el resultado se castea abajo.
     const columns: string = term ? `${WITH_RELATIONS}, ${SEARCH_MATCHES}` : WITH_RELATIONS
     let query = supabase.from('opportunities').select(columns)
@@ -58,11 +66,13 @@ export class OpportunityRepository implements IOpportunityRepository {
     if (term) {
       const like = `%${term}%`
       const [first, ...rest] = term.split(' ')
-      const fullName = rest.length ? `,and(nombre.ilike.%${first}%,apellido.ilike.%${rest.join(' ')}%)` : ''
+      const fullName = rest.length
+        ? `,and(nombre_busqueda.ilike.%${first}%,apellido_busqueda.ilike.%${rest.join(' ')}%)`
+        : ''
       query = query
-        .ilike('company_match.nombre', like)
-        .or(`nombre.ilike.${like},apellido.ilike.${like}${fullName}`, { referencedTable: 'contact_match' })
-        .or(`nombre.ilike.${like},company_match.not.is.null,contact_match.not.is.null`)
+        .ilike('company_match.nombre_busqueda', like)
+        .or(`nombre_busqueda.ilike.${like},apellido_busqueda.ilike.${like}${fullName}`, { referencedTable: 'contact_match' })
+        .or(`nombre_busqueda.ilike.${like},company_match.not.is.null,contact_match.not.is.null`)
     }
 
     if (filters.ownerId)      query = query.eq('owner_id', filters.ownerId)

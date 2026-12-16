@@ -54,19 +54,25 @@ describe('OpportunityRepository.findAll() — search', () => {
     const [select] = callsTo('select')[0] as [string]
     expect(select).toContain('company_match:companies(id)')
     expect(select).toContain('contact_match:contacts(id)')
-    expect(callsTo('ilike')).toEqual([['company_match.nombre', '%acme%']])
+    expect(callsTo('ilike')).toEqual([['company_match.nombre_busqueda', '%acme%']])
     expect(callsTo('or')).toEqual([
-      ['nombre.ilike.%acme%,apellido.ilike.%acme%', { referencedTable: 'contact_match' }],
-      ['nombre.ilike.%acme%,company_match.not.is.null,contact_match.not.is.null'],
+      ['nombre_busqueda.ilike.%acme%,apellido_busqueda.ilike.%acme%', { referencedTable: 'contact_match' }],
+      ['nombre_busqueda.ilike.%acme%,company_match.not.is.null,contact_match.not.is.null'],
     ])
   })
 
+  it('removes accents and lowercases the term to match the *_busqueda computed fields', async () => {
+    await new OpportunityRepository().findAll({ search: 'Cotización PEÑA Müller' })
+
+    expect(callsTo('ilike')).toEqual([['company_match.nombre_busqueda', '%cotizacion pena muller%']])
+  })
+
   it('matches a contact full name split across nombre and apellido', async () => {
-    await new OpportunityRepository().findAll({ search: 'ana lópez garcía' })
+    await new OpportunityRepository().findAll({ search: 'Ana López García' })
 
     expect(callsTo('or')[0]).toEqual([
-      'nombre.ilike.%ana lópez garcía%,apellido.ilike.%ana lópez garcía%,'
-        + 'and(nombre.ilike.%ana%,apellido.ilike.%lópez garcía%)',
+      'nombre_busqueda.ilike.%ana lopez garcia%,apellido_busqueda.ilike.%ana lopez garcia%,'
+        + 'and(nombre_busqueda.ilike.%ana%,apellido_busqueda.ilike.%lopez garcia%)',
       { referencedTable: 'contact_match' },
     ])
   })
@@ -74,7 +80,7 @@ describe('OpportunityRepository.findAll() — search', () => {
   it('strips characters that PostgREST treats as filter delimiters', async () => {
     await new OpportunityRepository().findAll({ search: 'a,b(c)' })
 
-    expect(callsTo('ilike')).toEqual([['company_match.nombre', '%a b c%']])
+    expect(callsTo('ilike')).toEqual([['company_match.nombre_busqueda', '%a b c%']])
   })
 
   it('skips the search when only delimiters were typed', async () => {
