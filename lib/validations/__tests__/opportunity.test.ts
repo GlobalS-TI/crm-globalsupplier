@@ -2,6 +2,7 @@ import {
   createOpportunitySchema,
   updateOpportunitySchema,
   stageTransitionSchema,
+  opportunitySearchSchema,
 } from '@/lib/validations/opportunity'
 
 // ---------------------------------------------------------------------------
@@ -337,5 +338,25 @@ describe('updateOpportunitySchema', () => {
     if (result.success) {
       expect('owner_id' in result.data).toBe(false)
     }
+  })
+})
+
+// ---------------------------------------------------------------------------
+// opportunitySearchSchema
+// ---------------------------------------------------------------------------
+
+describe('opportunitySearchSchema', () => {
+  it('trims and collapses whitespace', () => {
+    expect(opportunitySearchSchema.parse('  Acme    SA  ')).toBe('Acme SA')
+  })
+
+  it('returns undefined for an empty or blank term', () => {
+    expect(opportunitySearchSchema.parse('')).toBeUndefined()
+    expect(opportunitySearchSchema.parse('   ')).toBeUndefined()
+    expect(opportunitySearchSchema.parse(undefined)).toBeUndefined()
+  })
+
+  it('truncates terms longer than 100 characters instead of rejecting them', () => {
+    expect(opportunitySearchSchema.parse('a'.repeat(150))).toHaveLength(100)
   })
 })
