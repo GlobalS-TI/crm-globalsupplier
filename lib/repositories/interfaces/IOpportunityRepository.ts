@@ -1,7 +1,8 @@
 import type { Database } from '@/lib/types/database'
 import type { CreateOpportunityInput, UpdateOpportunityInput, OpportunityStage, BusinessUnit } from '@/lib/validations/opportunity'
 
-export type OpportunityRow = Database['public']['Tables']['opportunities']['Row']
+// nombre_busqueda es un campo calculado (solo filtros de búsqueda): select('*') no lo devuelve.
+export type OpportunityRow = Omit<Database['public']['Tables']['opportunities']['Row'], 'nombre_busqueda'>
 
 export type OpportunityWithRelations = OpportunityRow & {
   company: { nombre: string } | null
@@ -81,6 +82,7 @@ export type OpportunityFilters = {
   includeOpen?:         boolean             // con closedFrom/closedBefore: las abiertas entran igual
   nextActivityMissing?: boolean             // next_activity_at IS NULL
   nextActivityBefore?:  string              // next_activity_at < ISO
+  search?:              string              // nombre de la oportunidad, empresa o contacto (ilike)
 }
 
 export interface IOpportunityRepository {

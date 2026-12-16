@@ -25,6 +25,21 @@ const toUpdate = (d: UpdateOpportunityInput): OppUpdate => d as unknown as OppUp
 
 const WITH_RELATIONS = '*, company:companies(nombre), contact:contacts(nombre, apellido, email, telefono), owner:profiles!owner_id(full_name), closer:profiles!closed_by(full_name)'
 
+// Búsqueda: se embebe empresa y contacto una segunda vez, filtrados por el término. PostgREST deja
+// el embebido en null si no coincide, así que `or(..., company_match.not.is.null)` filtra al padre
+// sin tocar `company`/`contact`, que siguen viniendo completos.
+// Se filtra por los campos calculados *_busqueda (sin acentos, en minúsculas; migración
+// 20261216120000), así que el término se normaliza igual en `toSearchTerm`.
+const SEARCH_MATCHES = 'company_match:companies(id), contact_match:contacts(id)'
+type SearchMatches = { company_match?: { id: string } | null; contact_match?: { id: string } | null }
+
+// .or() parses commas/parens as filter delimiters — strip them from user input.
+const toSearchTerm = (search: string) =>
+  search
+    .normalize('NFD').replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/[,()]/g, ' ').replace(/\s+/g, ' ').trim()
+
 // Etapas cerradas — excluidas del pipeline abierto (forecast, totales, conteos).
 const CLOSED_STAGES: OpportunityStage[] = ['ganado', 'perdido', 'sin_respuesta']
 
@@ -43,7 +58,22 @@ export class OpportunityRepository implements IOpportunityRepository {
 
   async findAll(filters: OpportunityFilters = {}): Promise<OpportunityWithRelations[]> {
     const supabase = await createClient()
-    let query = supabase.from('opportunities').select(WITH_RELATIONS)
+    const term = filters.search && toSearchTerm(filters.search)
+    // string: el parser de select no tipa la unión; el resultado se castea abajo.
+    const columns: string = term ? `${WITH_RELATIONS}, ${SEARCH_MATCHES}` : WITH_RELATIONS
+    let query = supabase.from('opportunities').select(columns)
+
+    if (term) {
+      const like = `%${term}%`
+      const [first, ...rest] = term.split(' ')
+      const fullName = rest.length
+        ? `,and(nombre_busqueda.ilike.%${first}%,apellido_busqueda.ilike.%${rest.join(' ')}%)`
+        : ''
+      query = query
+        .ilike('company_match.nombre_busqueda', like)
+        .or(`nombre_busqueda.ilike.${like},apellido_busqueda.ilike.${like}${fullName}`, { referencedTable: 'contact_match' })
+        .or(`nombre_busqueda.ilike.${like},company_match.not.is.null,contact_match.not.is.null`)
+    }
 
     if (filters.ownerId)      query = query.eq('owner_id', filters.ownerId)
     if (filters.sellerId)     query = query.eq('seller_id', filters.sellerId)
@@ -70,7 +100,9 @@ export class OpportunityRepository implements IOpportunityRepository {
 
     const { data, error } = await query
     if (error) throw error
-    return (data ?? []) as OpportunityWithRelations[]
+    // Los embebidos de búsqueda solo sirven para filtrar: no salen del repositorio.
+    const opps = (data ?? []) as unknown as (OpportunityWithRelations & SearchMatches)[]
+    return opps.map(({ company_match: _company, contact_match: _contact, ...opp }) => opp)
   }
 
   async findStale(): Promise<OpportunityWithRelations[]> {

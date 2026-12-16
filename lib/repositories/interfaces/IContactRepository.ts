@@ -1,7 +1,8 @@
 import type { Database } from '@/lib/types/database'
 import type { CreateContactInput, UpdateContactInput } from '@/lib/validations/contact'
 
-export type ContactRow = Database['public']['Tables']['contacts']['Row']
+// *_busqueda son campos calculados (solo filtros de búsqueda): select('*') no los devuelve.
+export type ContactRow = Omit<Database['public']['Tables']['contacts']['Row'], 'nombre_busqueda' | 'apellido_busqueda'>
 
 export type ContactWithCompany = ContactRow & {
   company: { id: string; nombre: string } | null

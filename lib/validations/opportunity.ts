@@ -117,6 +117,14 @@ export const stageTransitionSchema = z.object({
 )
 
 // ----------------------------------------------------------------
+// Search term (?q=) for the pipeline — blank becomes undefined; long input is cut, not rejected
+// ----------------------------------------------------------------
+export const opportunitySearchSchema = z
+  .string()
+  .optional()
+  .transform((s) => s?.replace(/\s+/g, ' ').trim().slice(0, 100) || undefined)
+
+// ----------------------------------------------------------------
 // Inferred types (imported by services, components, and server actions)
 // ----------------------------------------------------------------
 export type CreateOpportunityInput = z.infer<typeof createOpportunitySchema>
